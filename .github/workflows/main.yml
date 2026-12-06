@@ -1,0 +1,40 @@
+name: Build Clean Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Build Android
+        run: |
+          npm install
+          npx cap add android
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/g' android/app/src/main/AndroidManifest.xml
+      - name: Sign Release APK
+        run: |
+          keytool -genkey -v -keystore release.keystore -alias eldmar -keyalg RSA -keysize 2048 -validity 10000 -storepass eldmar123 -keypass eldmar123 -dname "CN=Eldmar, OU=Game, O=Eldmar, L=Moscow, S=Moscow, C=RU"
+          cd android
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/release.keystore \
+            -Pandroid.injected.signing.store.password=eldmar123 \
+            -Pandroid.injected.signing.key.alias=eldmar \
+            -Pandroid.injected.signing.key.password=eldmar123
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EldmarRunes-Clean-APK
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            release.keystore
