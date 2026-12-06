@@ -1,0 +1,6 @@
+{
+  "appId": "ru.eldmar.runes",
+  "appName": "Руны Эльдмара",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
